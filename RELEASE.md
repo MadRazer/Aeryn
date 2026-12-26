@@ -1,12 +1,22 @@
-## Aeryn 1.0 für Windows 11 x64
-Vorabversion mit gruppierten Fenstern, Live-Vorschau, bis zu 24 Pins, Touchpad-Scrollen und einem gemeinsamen Dock für mehrere Bildschirme.
+# Aeryn 1.1.1 · Windows 11 x64 preview
 
-[Aeryn-1.0.zip für Windows herunterladen](https://github.com/MadRazer/Aeryn/raw/refs/heads/main/downloads/Aeryn-1.0.zip). Das Paket enthält die EXE, den Quellcode und die Anleitung.
+[Download the portable ZIP](https://github.com/MadRazer/Aeryn/raw/refs/heads/main/downloads/Aeryn-1.1.1.zip) · [Quick start](README.md#quick-start)
 
-Bitte zuerst Testmodus.cmd ausprobieren. Der normale Start ersetzt die Windows-Taskleiste für die laufende Sitzung. Strg + Alt + F10 stellt sie wieder her.
+## Single-icon hover
 
-Die EXE ist unsigniert. Windows-Praxistests und Verbrauchsmessungen stehen noch aus. Updates erfolgen manuell.
+Hovering now enlarges only the icon under the pointer. Moving across the dock immediately resets the previous icon, even halfway through its animation. A longer bar identifies the active app. Zoom stays off on battery power and when system animations are disabled.
 
-SHA-256 von Aeryn-1.0.zip
+## Other changes since 1.0
 
-`032338911bfb8eed3624b8277fa758b3eb59e6b99cdc3490db6403285da79581`
+- Choose English or German from the right-click menu. Aeryn saves the selection.
+- The clock and battery share a panel. Windows shortcuts now appear in one submenu.
+
+## Testing
+
+The build passed simulated checks for 169 hover transitions, fast pointer movement, screen edges, volume limits, fades and taskbar recovery. The executable is unsigned and has not been tested on Windows hardware.
+
+Run `Preview.cmd` first to keep the Windows taskbar visible. Press **Ctrl + Alt + F10** to restore the taskbar after a normal launch.
+
+### SHA-256 for Aeryn-1.1.1.zip
+
+`25ad3faa6b21673ec63687383ecaaae6561c340ec6043a32a3f348fc84bf4382`

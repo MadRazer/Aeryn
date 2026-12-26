@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 288" width="1000" height="288">
+<defs>
+<linearGradient id="sky" x2="1" y2=".4"><stop stop-color="#154745"/><stop offset=".47" stop-color="#141b2d"/><stop offset="1" stop-color="#382654"/></linearGradient>
+<linearGradient id="glass" x2="0" y2="1"><stop stop-color="#33394c"/><stop offset="1" stop-color="#111420"/></linearGradient>
+</defs>
+<rect width="1000" height="288" rx="26" fill="url(#sky)"/>
+<g fill="none" stroke-width="2" opacity=".4">
+<path stroke="#80f8d8" d="M0 193 Q236 267 315 0 M0 206 Q260 284 329 0 M0 219 Q280 300 343 0"/>
+<path stroke="#be9aff" d="M637 288 Q772 27 1000 69 M656 288 Q785 45 1000 82 M675 288 Q796 63 1000 95"/>
+</g>
+<g text-anchor="middle" font-family="Segoe UI,DejaVu Sans,sans-serif" fill="#f7f8ff">
+<text x="500" y="96" font-size="68" font-weight="600" letter-spacing="-3">Aeryn</text>
+<text x="500" y="132" font-size="16" letter-spacing="2" fill="#cfd6ec">A FLOATING DOCK FOR WINDOWS 11</text>
+<rect x="203" y="172" width="594" height="76" rx="38" fill="#0f1025" opacity=".45"/>
+<rect x="203" y="164" width="594" height="76" rx="38" fill="url(#glass)" stroke="#787e99"/>
+<circle cx="244" cy="202" r="24" fill="#24464a" stroke="#477875"/>
+<path fill="#88f5d3" d="M232 190h11v11h-11zm13 0h11v11h-11zm-13 13h11v11h-11zm13 0h11v11h-11z"/>
+<path fill="#ffbf55" d="M290 186h16l6 6h18v24h-40z"/><rect x="290" y="196" width="40" height="21" rx="3" fill="#ffda87"/>
+<rect x="349" y="171" width="58" height="56" rx="15" fill="#26484a" stroke="#518482"/>
+<circle cx="378" cy="199" r="19" fill="#81f6cf"/><path d="M389 187l-7 16-16 7 7-16z" fill="#164351"/>
+<rect x="367" y="228" width="22" height="5" rx="3" fill="#81f6cf"/>
+<rect x="428" y="181" width="39" height="37" rx="9" fill="#bc9dff"/>
+<path stroke="#38255e" stroke-width="3" fill="none" d="M437 193l7 6-7 6m10 0h10"/>
+<circle cx="448" cy="230" r="3" fill="#ced5e7"/>
+<rect x="497" y="182" width="39" height="35" rx="7" fill="#82c1ff"/><path d="M498 189l19 13 18-13" fill="none" stroke="#254575" stroke-width="3"/>
+<text x="568" y="209" font-size="24">···</text>
+<rect x="594" y="173" width="143" height="58" rx="22" fill="#181b28" stroke="#40465a"/>
+<rect x="612" y="194" width="30" height="15" rx="4" fill="none" stroke="#bacbe1" stroke-width="2"/><rect x="615" y="197" width="21" height="9" rx="2" fill="#81f6cf"/>
+<text x="690" y="209" font-size="21">09:41</text>
+<path d="M749 197q14-13 28 0m-24 5q10-9 20 0m-16 5q6-5 12 0" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><circle cx="763" cy="212" r="2"/>
+</g></svg>

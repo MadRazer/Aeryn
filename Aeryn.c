@@ -26,6 +26,8 @@ static int hover=-1,mode=0,top=0,menuOpen=0,scale=96;
 static RECT area,box,screenRect;
 static HMONITOR currentScreen;
 static HFONT normal,icons,small;
+static BOOL english;
+#define UI(de,en) (english ? (en) : (de))
 static COLORREF accent=RGB(129,246,207);
 static int px(int x){return MulDiv(x,scale,96);}
 #include <commdlg.h>
@@ -120,11 +122,12 @@ static void save(void){
  BOOL ok=WritePrivateProfileString(L"Dock",L"Layout",buf,config);
  WCHAR value[]={L'0'+spacing,0};
  ok &= WritePrivateProfileString(L"Dock",L"Spacing",value,config);
+ ok &= WritePrivateProfileString(L"Dock",L"English",english?L"1":L"0",config);
  for(int i=0;i<PINS;i++){
   WCHAR key[]={L'A'+i,0};
   ok &= WritePrivateProfileString(L"Pins",key,i<pinCount?paths[i]:NULL,config);
  }
- if(!ok)MessageBox(dock,L"Einstellungen konnten nicht gespeichert werden.",L"Aeryn",MB_OK);
+ if(!ok)MessageBox(dock,UI(L"Einstellungen konnten nicht gespeichert werden.",L"Settings could not be saved."),L"Aeryn",MB_OK);
 }
 static int pinFor(LPCWSTR path){
  for(int i=0;i<pinCount;i++)if(!lstrcmpi(paths[i],path))return i;
@@ -185,7 +188,7 @@ static void launchPin(int i){
  if(pendingChat(paths[i])){
   pinChat();save();
   if(pendingChat(paths[i])){
-   MessageBoxW(dock,L"Die ChatGPT-Desktop-App wurde nicht gefunden. Bitte einmal im Windows-Startmenü öffnen. Aeryn prüft das laufende Fenster und übernimmt die App.",L"ChatGPT Desktop",MB_OK|MB_ICONINFORMATION);
+   MessageBoxW(dock,UI(L"Die ChatGPT-Desktop-App wurde nicht gefunden. Bitte einmal im Windows-Startmenü öffnen. Aeryn prüft das laufende Fenster und übernimmt die App.",L"ChatGPT Desktop was not found. Open it once from the Windows Start menu so Aeryn can detect the running app."),L"ChatGPT Desktop",MB_OK|MB_ICONINFORMATION);
    return;
   }
  }
@@ -195,7 +198,7 @@ static void launchPin(int i){
   swprintf(uri,300,L"shell:AppsFolder\\%ls",file+1);file=uri;
  }
  if((INT_PTR)ShellExecute(dock,L"open",file,NULL,NULL,SW_SHOWNORMAL)<=32)
-  MessageBox(dock,L"App nicht gefunden. Bitte die App öffnen und das laufende Symbol neu anheften.",L"Aeryn",MB_OK);
+  MessageBox(dock,UI(L"App nicht gefunden. Bitte die App öffnen und das laufende Symbol neu anheften.",L"App not found. Open the app and pin its running icon again."),L"Aeryn",MB_OK);
 }
 static void detectExe(LPCWSTR exe){
  WCHAR k[180],path[MAX_PATH];
@@ -304,12 +307,13 @@ static void load(void){
  lstrcat(config,L"\\Aeryn.ini");
  if(GetFileAttributesW(config)==INVALID_FILE_ATTRIBUTES&&GetFileAttributesW(legacy)!=INVALID_FILE_ATTRIBUTES){
   if(!CopyFileW(legacy,config,TRUE)&&GetLastError()!=ERROR_FILE_EXISTS){
-   MessageBoxW(NULL,L"Alte Einstellungen konnten nicht kopiert werden. Die bisherige Datei bleibt erhalten.",L"Aeryn",MB_OK|MB_ICONWARNING);
+   MessageBoxW(NULL,UI(L"Alte Einstellungen konnten nicht kopiert werden. Die bisherige Datei bleibt erhalten.",L"Could not import your settings. The original file is unchanged."),L"Aeryn",MB_OK|MB_ICONWARNING);
   }
  }
  HANDLE h=CreateFile(config,GENERIC_WRITE,0,NULL,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,NULL);
  if(h!=INVALID_HANDLE_VALUE){DWORD written;WORD bom=0xfeff;WriteFile(h,&bom,2,&written,NULL);CloseHandle(h);}
  WCHAR buf[MAX_PATH];
+ if(config[0])english=GetPrivateProfileInt(L"Dock",L"English",english,config)!=0;
  GetPrivateProfileString(L"Dock",L"Layout",L"",buf,MAX_PATH,config);
  if(lstrlen(buf)!=4){defaults();save();return;}
  int setting=GetPrivateProfileInt(L"Dock",L"Spacing",1,config);
@@ -323,10 +327,10 @@ static void load(void){
 }
 static void choose(void){
  WCHAR file[MAX_PATH]={0};OPENFILENAME o={0};o.lStructSize=sizeof o;o.hwndOwner=dock;
- o.lpstrFile=file;o.nMaxFile=MAX_PATH;o.lpstrTitle=L"Programm anheften";
- o.lpstrFilter=L"Anwendungen (*.exe)\0*.exe\0\0";o.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
+ o.lpstrFile=file;o.nMaxFile=MAX_PATH;o.lpstrTitle=UI(L"Programm anheften",L"Pin an app");
+ o.lpstrFilter=UI(L"Anwendungen (*.exe)\0*.exe\0\0",L"Applications (*.exe)\0*.exe\0\0");o.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
  menuOpen=1;
- if(GetOpenFileName(&o)&&!addPin(file))MessageBox(dock,L"Bereits angeheftet oder kein freier Platz.",L"Aeryn",MB_OK);
+ if(GetOpenFileName(&o)&&!addPin(file))MessageBox(dock,UI(L"Bereits angeheftet oder kein freier Platz.",L"Already pinned or no free slots."),L"Aeryn",MB_OK);
  menuOpen=0;
 }
 
@@ -468,14 +472,13 @@ static void motionPrefs(void){
 #define ZOOM_TIMER 7
 static void advanceZoom(void){
  if(asleep||full)return;
- BOOL more=FALSE;
+ int focus=animOK&&!compact?slotHit(hover):-1;
+ // Reset the old slot immediately, even during a fast pointer sweep.
  for(int i=0;i<=DIRECT;i++){
-  int focus=slotHit(hover);
-  int aim=focus<0||compact||full?0:i==focus?3:abs(i-focus)==1?1:0;
-  if(!animOK)magnify[i]=0;
-  else magnify[i]+=(aim>magnify[i])-(aim<magnify[i]);
-  if(animOK&&aim!=magnify[i])more=TRUE;
+  if(i!=focus)magnify[i]=0;
+  else if(magnify[i]<3)magnify[i]++;
  }
+ BOOL more=focus>=0&&magnify[focus]<3;
  if(more)SetTimer(dock,ZOOM_TIMER,26,NULL);else KillTimer(dock,ZOOM_TIMER);
  if(!compact&&!full)InvalidateRect(dock,NULL,FALSE);
 }
@@ -656,9 +659,9 @@ static void taskMenu(int group){
   if(group>=0&&groupOf[i]!=group)continue;
   WCHAR text[128]={0};GetWindowText(tasks[i].win,text,120);
   for(WCHAR *p=text;*p;p++)if(*p==L'&'||*p==L'\t')*p=L' ';
-  AppendMenu(m,MF_STRING|(tasks[i].win==active?MF_CHECKED:0),i+1,text[0]?text:L"Fenster");
+  AppendMenu(m,MF_STRING|(tasks[i].win==active?MF_CHECKED:0),i+1,text[0]?text:UI(L"Fenster",L"Window"));
  }
- if(!count)AppendMenu(m,MF_GRAYED,0,L"Keine offenen Fenster");
+ if(!count)AppendMenu(m,MF_GRAYED,0,UI(L"Keine offenen Fenster",L"No open windows"));
  POINT p;GetCursorPos(&p);SetForegroundWindow(dock);
  int id=TrackPopupMenu(m,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,dock,NULL);
  DestroyMenu(m);menuOpen=0;
@@ -775,11 +778,11 @@ static void enterReplacement(void){
  HWND t=primaryBar();
  if(replacing)return;
  if(!t||!hotkeyOK){
-  MessageBox(dock,L"Taskleiste oder Notfall-Tastenkürzel nicht verfügbar. Windows bleibt unverändert.",L"Aeryn",MB_OK);return;
+  MessageBox(dock,UI(L"Taskleiste oder Notfall-Tastenkürzel nicht verfügbar. Windows bleibt unverändert.",L"Taskbar or recovery shortcut unavailable. The taskbar is unchanged."),L"Aeryn",MB_OK);return;
  }
  savedFlags=readFlags(t);
  if(!launchGuard()){
-  MessageBox(dock,L"Der Rückholprozess ist nicht bereit. Die Taskleiste bleibt unverändert.",L"Aeryn",MB_OK);return;
+  MessageBox(dock,UI(L"Der Rückholprozess ist nicht bereit. Die Taskleiste bleibt unverändert.",L"Recovery process unavailable. The taskbar is unchanged."),L"Aeryn",MB_OK);return;
  }
  replacing=TRUE;SetTimer(dock,17,1800,NULL);
  putFlags(t,savedFlags|ABS_AUTOHIDE);
@@ -857,7 +860,7 @@ static void measure(void){
  if(asleep)return;
  if(cpu(&sampleCPU)&&SetTimer(dock,SAMPLE,30000,NULL)){
   sampleTime=GetTickCount64();samplePaints=paints;sampleChecks=checks;
- }else MessageBox(dock,L"Messung nicht verfügbar.",L"Aeryn",MB_OK);
+ }else MessageBox(dock,UI(L"Messung nicht verfügbar.",L"Measurement unavailable."),L"Aeryn",MB_OK);
 }
 static void report(void){
  WCHAR text[400];ULONGLONG end,ms=GetTickCount64()-sampleTime;
@@ -866,9 +869,9 @@ static void report(void){
  sampleTime=0;
  if(!cpu(&end)||!ms||!sys.dwNumberOfProcessors||!GetProcessMemoryInfo(GetCurrentProcess(),&mem,sizeof mem))return;
  double percent=(end-sampleCPU)/(100.0*ms*sys.dwNumberOfProcessors);
- swprintf(text,400,L"Aeryn  ·  %.1f Sekunden\n\nCPU im Mittel      %.3f %%\nRAM am Ende     %.1f MiB\n\nZeichenvorgänge    %u\nLageprüfungen        %u\n\nCPU bezogen auf alle logischen Prozessoren.\nRAM = Arbeitssatz inkl. geteilter Seiten.\nSehr kurze CPU-Zeiten können als 0 erscheinen.",
+ swprintf(text,400,UI(L"Aeryn  ·  %.1f Sekunden\n\nCPU im Mittel      %.3f %%\nRAM am Ende     %.1f MiB\n\nZeichenvorgänge    %u\nLageprüfungen        %u\n\nCPU bezogen auf alle logischen Prozessoren.\nRAM = Arbeitssatz inkl. geteilter Seiten.\nSehr kurze CPU-Zeiten können als 0 erscheinen.",L"Aeryn  ·  %.1f seconds\n\nAverage CPU      %.3f %%\nFinal RAM           %.1f MiB\n\nRepaints              %u\nPosition checks    %u\n\nCPU is averaged across all logical processors.\nRAM includes shared working set pages.\nBrief CPU activity may round to zero."),
   ms/1000.0,percent,mem.WorkingSetSize/1048576.0,paints-samplePaints,checks-sampleChecks);
- menuOpen=1;MessageBox(dock,text,L"Aeryn 1.0  ·  Verbrauch",MB_OK|MB_TOPMOST);menuOpen=0;
+ menuOpen=1;MessageBox(dock,text,UI(L"Aeryn 1.1.1  ·  Verbrauch",L"Aeryn 1.1.1  ·  Resource usage"),MB_OK|MB_TOPMOST);menuOpen=0;
  queueRefresh();
 }
 
@@ -1122,11 +1125,11 @@ static LRESULT CALLBACK panelProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
    drawClose(dc,j);
    if(!thumbs[j]){
     r.top=px(40);r.bottom=px(150);r.right=(j+1)*cardWidth;
-    DrawText(dc,L"Vorschau nicht verfügbar",-1,&r,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
+    DrawText(dc,UI(L"Vorschau nicht verfügbar",L"Preview unavailable"),-1,&r,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
    }
   }
   if(amount>perPage&&perPage>0){
-   WCHAR line[100];swprintf(line,100,L"‹   Zurück     %d / %d     Weiter   ›",page+1,(amount+perPage-1)/perPage);
+   WCHAR line[100];swprintf(line,100,UI(L"‹   Zurück     %d / %d     Weiter   ›",L"‹   Back     %d / %d     Next   ›"),page+1,(amount+perPage-1)/perPage);
    rc.top=px(154);SetTextColor(dc,accent);DrawText(dc,line,-1,&rc,DT_SINGLELINE|DT_CENTER|DT_VCENTER);
   }
   EndPaint(w,&ps);return 0;
@@ -1299,7 +1302,7 @@ static BOOL writeLoginLink(LPCWSTR exe,LPCWSTR file){
 static void changeLogin(enum LoginState expected,BOOL remove){
  WCHAR exe[MAX_PATH],file[MAX_PATH];
  if(!loginPaths(exe,file)||loginStatus()!=expected||expected==LOGIN_OTHER||expected==LOGIN_ERROR){
-  MessageBoxW(dock,L"Der Autostart konnte nicht geprüft werden oder Aeryn.lnk gehört nicht zu diesem Schalter. Bitte den Ordner shell:startup prüfen. Es wurde nichts geändert.",L"Aeryn",MB_OK|MB_ICONWARNING);return;
+  MessageBoxW(dock,UI(L"Der Autostart konnte nicht geprüft werden oder Aeryn.lnk gehört nicht zu diesem Schalter. Bitte den Ordner shell:startup prüfen. Es wurde nichts geändert.",L"Could not verify startup or identify Aeryn.lnk. Check shell:startup. Nothing was changed."),L"Aeryn",MB_OK|MB_ICONWARNING);return;
  }
  BOOL ok=FALSE;
  if(remove&&(expected==LOGIN_ON||expected==LOGIN_OLD))ok=DeleteFileW(file);
@@ -1307,10 +1310,10 @@ static void changeLogin(enum LoginState expected,BOOL remove){
  if(ok&&!remove&&loginStatus()==LOGIN_ON){
   WCHAR old[MAX_PATH];
   if(oldLogin(old)&&!DeleteFileW(old))
-   MessageBoxW(dock,L"Der alte MintDock-Autostart ist noch aktiv. Bitte in shell:startup prüfen.",L"Aeryn",MB_OK|MB_ICONWARNING);
+   MessageBoxW(dock,UI(L"Der alte MintDock-Autostart ist noch aktiv. Bitte in shell:startup prüfen.",L"MintDock still starts at sign-in. Check shell:startup."),L"Aeryn",MB_OK|MB_ICONWARNING);
  }
  if(!ok||loginStatus()!=(remove?LOGIN_OFF:LOGIN_ON))
-  MessageBoxW(dock,L"Bitte den Eintrag Aeryn.lnk im Ordner shell:startup prüfen. Die Änderung konnte nicht bestätigt werden.",L"Aeryn",MB_OK|MB_ICONWARNING);
+  MessageBoxW(dock,UI(L"Bitte den Eintrag Aeryn.lnk im Ordner shell:startup prüfen. Die Änderung konnte nicht bestätigt werden.",L"Could not confirm the change. Check Aeryn.lnk in shell:startup."),L"Aeryn",MB_OK|MB_ICONWARNING);
 }
 
 static void launchGroup(int group){
@@ -1329,7 +1332,7 @@ static void launchGroup(int group){
 static void closeGroup(int group){
  if(group<0||group>groupCount)return;
  if(members[group]>1){
-  WCHAR question[128];swprintf(question,128,L"Alle %d Fenster dieser App schließen?",members[group]);
+  WCHAR question[128];swprintf(question,128,UI(L"Alle %d Fenster dieser App schließen?",L"Close all %d windows of this app?"),members[group]);
   menuOpen=1;int answer=MessageBox(dock,question,L"Aeryn",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION);
   menuOpen=0;if(answer!=IDYES)return;
  }
@@ -1371,7 +1374,7 @@ static void dropPins(HDROP drop){
   else rejected=TRUE;
  }
  DragFinish(drop);save();dirty=TRUE;queueRefresh();
- if(rejected)MessageBox(dock,L"Nicht alles konnte angeheftet werden. Ziehe lokale EXE-Dateien oder einfache Verknüpfungen ohne Startargumente ins Dock. Maximal 24 Pins.",L"Aeryn",MB_OK);
+ if(rejected)MessageBox(dock,UI(L"Nicht alles konnte angeheftet werden. Ziehe lokale EXE-Dateien oder einfache Verknüpfungen ohne Startargumente ins Dock. Maximal 24 Pins.",L"Some items could not be pinned. Use local EXE files or shortcuts without arguments. Limit: 24 pins."),L"Aeryn",MB_OK);
 }
 
 static void popup(void){
@@ -1385,67 +1388,75 @@ static void popup(void){
  WCHAR key[MAX_PATH]={0};
  if(group>0&&slotOf(group)>=0&&members[group])lstrcpyn(key,identity[first[group]],MAX_PATH);
  if(group>=0&&(group==0||pinned||validExe(key)||appId(key)))
-  AppendMenu(m,MF_STRING,83,L"Neues Fenster öffnen");
+  AppendMenu(m,MF_STRING,83,UI(L"Neues Fenster öffnen",L"Open new window"));
  if(slotOf(group)>=0&&members[group])
-  AppendMenu(m,MF_STRING,84,members[group]>1?L"Alle Fenster schließen…":L"Fenster schließen");
+  AppendMenu(m,MF_STRING,84,members[group]>1?UI(L"Alle Fenster schließen…",L"Close all windows…"):UI(L"Fenster schließen",L"Close window"));
  if(pinned){
-  AppendMenu(m,MF_STRING,61,L"Vom Dock lösen");
-  if(pin>0)AppendMenu(m,MF_STRING,62,L"Nach links");
-  if(pin+1<pinCount)AppendMenu(m,MF_STRING,63,L"Nach rechts");
+  AppendMenu(m,MF_STRING,61,UI(L"Vom Dock lösen",L"Unpin from dock"));
+  if(pin>0)AppendMenu(m,MF_STRING,62,UI(L"Nach links",L"Move left"));
+  if(pin+1<pinCount)AppendMenu(m,MF_STRING,63,UI(L"Nach rechts",L"Move right"));
   AppendMenu(m,MF_SEPARATOR,0,NULL);
  }else if(validExe(key)||appId(key)){
-  AppendMenu(m,MF_STRING|(pinCount==PINS?MF_GRAYED:0),60,L"Im Dock behalten");
+  AppendMenu(m,MF_STRING|(pinCount==PINS?MF_GRAYED:0),60,UI(L"Im Dock behalten",L"Keep in dock"));
   AppendMenu(m,MF_SEPARATOR,0,NULL);
  }
- if(slotOf(group)>=0&&members[group])AppendMenu(m,MF_STRING,64,L"Fenster als Liste");
+ if(slotOf(group)>=0&&members[group])AppendMenu(m,MF_STRING,64,UI(L"Fenster als Liste",L"List windows"));
  HMENU apps=CreatePopupMenu();
- AppendMenu(apps,MF_STRING|(pinCount==PINS?MF_GRAYED:0),20,L"Programmdatei auswählen…");
- AppendMenu(apps,MF_STRING,22,L"ChatGPT-Desktop-App anheften");
- AppendMenu(apps,MF_STRING,21,L"Standard-Apps ergänzen");
+ AppendMenu(apps,MF_STRING|(pinCount==PINS?MF_GRAYED:0),20,UI(L"Programmdatei auswählen…",L"Choose an executable…"));
+ AppendMenu(apps,MF_STRING,22,UI(L"ChatGPT-Desktop-App anheften",L"Pin ChatGPT Desktop"));
+ AppendMenu(apps,MF_STRING,21,UI(L"Standard-Apps ergänzen",L"Add default apps"));
  if(pinCount)AppendMenu(apps,MF_SEPARATOR,0,NULL);
  for(int i=0;i<pinCount;i++){
-  WCHAR text[320];swprintf(text,320,L"%ls lösen",names[i]);
+  WCHAR text[320];swprintf(text,320,UI(L"%ls lösen",L"Unpin %ls"),names[i]);
   AppendMenu(apps,MF_STRING,100+i,text);
  }
- AppendMenu(m,MF_POPUP,(UINT_PTR)apps,L"Apps anheften und lösen");
- AppendMenu(m,MF_STRING,65,L"Alle Fenster");
- AppendMenu(m,MF_STRING,66,L"WLAN und Schnelleinstellungen");
+ AppendMenu(m,MF_POPUP,(UINT_PTR)apps,UI(L"Apps anheften und lösen",L"Manage pinned apps"));
+ AppendMenu(m,MF_STRING,65,UI(L"Alle Fenster",L"All windows"));
+ AppendMenu(m,MF_STRING,66,UI(L"WLAN und Schnelleinstellungen",L"Wi-Fi and Quick Settings"));
  enum LoginState login=loginStatus();
- LPCWSTR title=login==LOGIN_OLD?L"Autostart auf diese Version umstellen":
-   login==LOGIN_OTHER?L"Autostart: vorhandene Verknüpfung prüfen…":
-   login==LOGIN_ERROR?L"Autostart prüfen…":L"Mit Windows starten";
+ LPCWSTR title=login==LOGIN_OLD?UI(L"Autostart auf diese Version umstellen",L"Switch startup to this version"):
+   login==LOGIN_OTHER?UI(L"Autostart: vorhandene Verknüpfung prüfen…",L"Startup: check existing shortcut…"):
+   login==LOGIN_ERROR?UI(L"Autostart prüfen…",L"Check startup…"):UI(L"Mit Windows starten",L"Start with Windows");
  AppendMenu(m,MF_STRING|(login==LOGIN_ON?MF_CHECKED:0),80,title);
- if(login==LOGIN_OLD)AppendMenu(m,MF_STRING,81,L"Bisherigen Autostart abschalten");
- AppendMenu(m,MF_STRING|(glass?MF_CHECKED:0),7,L"Glasoptik");
- AppendMenu(m,MF_STRING|(replacing?MF_CHECKED:0),25,L"Windows-Taskleiste ersetzen (diese Sitzung)");
+ if(login==LOGIN_OLD)AppendMenu(m,MF_STRING,81,UI(L"Bisherigen Autostart abschalten",L"Disable previous startup entry"));
+ AppendMenu(m,MF_STRING|(glass?MF_CHECKED:0),7,UI(L"Glasoptik",L"Glass effect"));
+ AppendMenu(m,MF_STRING|(replacing?MF_CHECKED:0),25,UI(L"Windows-Taskleiste ersetzen (diese Sitzung)",L"Replace Windows taskbar for this session"));
  HMENU widths=CreatePopupMenu();
- AppendMenu(widths,MF_STRING,70,L"Kompakt");
- AppendMenu(widths,MF_STRING,71,L"Lang");
- AppendMenu(widths,MF_STRING,72,L"Extra lang");
+ AppendMenu(widths,MF_STRING,70,UI(L"Kompakt",L"Compact"));
+ AppendMenu(widths,MF_STRING,71,UI(L"Lang",L"Wide"));
+ AppendMenu(widths,MF_STRING,72,UI(L"Extra lang",L"Extra wide"));
  CheckMenuRadioItem(widths,70,72,70+spacing,MF_BYCOMMAND);
- AppendMenu(m,MF_POPUP,(UINT_PTR)widths,L"Dock-Breite");
- AppendMenu(m,MF_STRING,34,L"Windows-Suche");
- AppendMenu(m,MF_STRING,35,L"WLAN-Einstellungen");
- AppendMenu(m,MF_STRING,36,L"Bluetooth-Einstellungen");
- AppendMenu(m,MF_STRING,37,L"Sound-Einstellungen");
- AppendMenu(m,MF_STRING,38,L"Systemsteuerung");
- AppendMenu(m,MF_STRING,8,L"Windows-Taskleisteneinstellungen…");
+ AppendMenu(m,MF_POPUP,(UINT_PTR)widths,UI(L"Dock-Breite",L"Dock width"));
+ HMENU settings=CreatePopupMenu();
+ AppendMenu(settings,MF_STRING,34,UI(L"Windows-Suche",L"Windows Search"));
+ AppendMenu(settings,MF_STRING,35,UI(L"WLAN-Einstellungen",L"Wi-Fi settings"));
+ AppendMenu(settings,MF_STRING,36,UI(L"Bluetooth-Einstellungen",L"Bluetooth settings"));
+ AppendMenu(settings,MF_STRING,37,UI(L"Sound-Einstellungen",L"Sound settings"));
+ AppendMenu(settings,MF_STRING,38,UI(L"Systemsteuerung",L"Control Panel"));
+ AppendMenu(settings,MF_STRING,8,UI(L"Windows-Taskleisteneinstellungen…",L"Taskbar settings…"));
+ AppendMenu(m,MF_POPUP,(UINT_PTR)settings,UI(L"Windows-Einstellungen",L"Windows settings"));
+ HMENU langs=CreatePopupMenu();
+ AppendMenu(langs,MF_STRING,85,L"Deutsch");
+ AppendMenu(langs,MF_STRING,86,L"English");
+ CheckMenuRadioItem(langs,85,86,english?86:85,MF_BYCOMMAND);
+ AppendMenu(m,MF_POPUP,(UINT_PTR)langs,L"Sprache / Language");
  AppendMenu(m,MF_SEPARATOR,0,NULL);
- AppendMenu(m,MF_STRING,1,L"Bei Überlappung ausblenden");
- AppendMenu(m,MF_STRING,2,L"Immer sichtbar");
- AppendMenu(m,MF_STRING,3,L"Nur bei Maus am Rand");
+ AppendMenu(m,MF_STRING,1,UI(L"Bei Überlappung ausblenden",L"Hide on overlap"));
+ AppendMenu(m,MF_STRING,2,UI(L"Immer sichtbar",L"Always visible"));
+ AppendMenu(m,MF_STRING,3,UI(L"Nur bei Maus am Rand",L"Show at screen edge only"));
  CheckMenuRadioItem(m,1,3,mode+1,MF_BYCOMMAND);
- AppendMenu(m,MF_STRING,4,top?L"Nach unten":L"Nach oben");
- AppendMenu(m,MF_STRING,5,L"Mint / Violett wechseln");
+ AppendMenu(m,MF_STRING,4,top?UI(L"Nach unten",L"Move to bottom"):UI(L"Nach oben",L"Move to top"));
+ AppendMenu(m,MF_STRING,5,UI(L"Mint / Violett wechseln",L"Switch between mint and violet"));
  AppendMenu(m,MF_SEPARATOR,0,NULL);
- AppendMenu(m,MF_STRING|(sampleTime?MF_GRAYED:0),9,sampleTime?L"Messung läuft…":L"Verbrauch messen (30 s)");
- AppendMenu(m,MF_STRING,6,L"Aeryn beenden");
+ AppendMenu(m,MF_STRING|(sampleTime?MF_GRAYED:0),9,sampleTime?UI(L"Messung läuft…",L"Measuring…"):UI(L"Verbrauch messen (30 s)",L"Measure resource usage (30 s)"));
+ AppendMenu(m,MF_STRING,6,UI(L"Aeryn beenden",L"Quit Aeryn"));
  POINT p; GetCursorPos(&p);
  SetForegroundWindow(dock);
  int id=TrackPopupMenu(m,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,dock,NULL);
  DestroyMenu(m);menuOpen=0;
  if(GetForegroundWindow()==dock && previous && previous!=dock)SetForegroundWindow(previous);
  if(id==83)launchGroup(group);
+ if(id==85||id==86)english=id==86;
  if(id==84)closeGroup(group);
  if(id==80||id==81)changeLogin(login,id==81||login==LOGIN_ON);
  if(id==25){KillTimer(dock,LOGIN_READY);if(replacing)leaveReplacement();else enterReplacement();}
@@ -1505,22 +1516,22 @@ static BOOL supplement(SYSTEM_POWER_STATUS *b,const SYSTEM_BATTERY_STATE *s){
  b->BatteryLifeTime=(DWORD)sec;return TRUE;
 }
 static void powerText(const SYSTEM_POWER_STATUS *b,BOOL ok,WCHAR *head,WCHAR *detail){
- if(!ok){wcscpy(head,L"Status unbekannt");wcscpy(detail,L"Windows liefert keine Akkudaten.");return;}
+ if(!ok){wcscpy(head,UI(L"Status unbekannt",L"Status unknown"));wcscpy(detail,UI(L"Windows liefert keine Akkudaten.",L"No battery data from Windows."));return;}
  if(b->BatteryFlag!=255&&(b->BatteryFlag&128)){
-  wcscpy(head,L"Kein Akku");wcscpy(detail,L"Kein Systemakku erkannt.");return;
+  wcscpy(head,UI(L"Kein Akku",L"No battery"));wcscpy(detail,UI(L"Kein Systemakku erkannt.",L"No system battery detected."));return;
  }
  BOOL charging=b->BatteryFlag!=255&&(b->BatteryFlag&8);
  if(b->ACLineStatus==1||charging){
-  wcscpy(head,b->BatteryLifePercent==100?L"Voll geladen":charging?L"Akku lädt":L"Netzbetrieb");
-  wcscpy(detail,L"Restlaufzeit nur im Akkubetrieb.");return;
+  wcscpy(head,b->BatteryLifePercent==100?UI(L"Voll geladen",L"Fully charged"):charging?UI(L"Akku lädt",L"Charging"):UI(L"Netzbetrieb",L"Plugged in"));
+  wcscpy(detail,UI(L"Restlaufzeit nur im Akkubetrieb.",L"Unplug to see time remaining."));return;
  }
  DWORD seconds=b->BatteryLifeTime;
  if(seconds==0xffffffffu){
-  wcscpy(head,L"Keine Schätzung");wcscpy(detail,L"Windows meldet keine Restzeit.");return;
+  wcscpy(head,UI(L"Keine Schätzung",L"No estimate"));wcscpy(detail,UI(L"Windows meldet keine Restzeit.",L"Windows has no runtime estimate."));return;
  }
- if(seconds<60)wcscpy(head,L"Unter 1 Min.");
- else swprintf(head,80,L"%lu Std. %02lu Min.",(unsigned long)(seconds/3600),(unsigned long)(seconds/60%60));
- wcscpy(detail,L"Geschätzte Restlaufzeit laut Windows");
+ if(seconds<60)wcscpy(head,UI(L"Unter 1 Min.",L"Under 1 min"));
+ else swprintf(head,80,UI(L"%lu Std. %02lu Min.",L"%lu h %02lu min"),(unsigned long)(seconds/3600),(unsigned long)(seconds/60%60));
+ wcscpy(detail,UI(L"Geschätzte Restlaufzeit laut Windows",L"Time remaining according to Windows"));
 }
 static LRESULT CALLBACK powerProc(HWND w,UINT m,WPARAM a,LPARAM b){
  if(m==WM_ACTIVATE&&LOWORD(a)==WA_INACTIVE){closePowerCard();return 0;}
@@ -1542,11 +1553,11 @@ static LRESULT CALLBACK powerProc(HWND w,UINT m,WPARAM a,LPARAM b){
    if(CallNtPowerInformation(SystemBatteryState,NULL,0,&state,sizeof state)==0)local=supplement(&bat,&state);
   }
   powerText(&bat,ok,head,detail);
-  if(local)wcscpy(detail,L"Schätzung bei aktuellem Verbrauch");
+  if(local)wcscpy(detail,UI(L"Schätzung bei aktuellem Verbrauch",L"Estimate based on current usage"));
   BOOL known=ok&&bat.BatteryLifePercent<=100&&!(bat.BatteryFlag!=255&&(bat.BatteryFlag&128));
   if(known)swprintf(pct,24,L"%d %%",bat.BatteryLifePercent);
   SetBkMode(dc,TRANSPARENT);SetDCBrushColor(dc,RGB(26,29,38));FillRect(dc,&rc,GetStockObject(DC_BRUSH));
-  drawText(dc,small,RGB(212,218,232),L"AKKU",12,8,51,26);
+  drawText(dc,small,RGB(212,218,232),UI(L"AKKU",L"BATTERY"),12,8,72,26);
   drawText(dc,normal,accent,pct,215,8,72,26);
   RECT bar={px(20),px(39),px(276),px(44)};
   SetDCBrushColor(dc,RGB(61,67,79));FillRect(dc,&bar,GetStockObject(DC_BRUSH));
@@ -1558,7 +1569,7 @@ static LRESULT CALLBACK powerProc(HWND w,UINT m,WPARAM a,LPARAM b){
   drawText(dc,small,RGB(198,206,221),detail,4,84,288,21);
   RECT footer={0,px(115),rc.right,rc.bottom};
   SetDCBrushColor(dc,RGB(38,42,54));FillRect(dc,&footer,GetStockObject(DC_BRUSH));
-  drawText(dc,small,accent,L"Energieeinstellungen öffnen  ›",0,115,296,34);
+  drawText(dc,small,accent,UI(L"Energieeinstellungen öffnen  ›",L"Open power settings  ›"),0,115,296,34);
   EndPaint(w,&ps);return 0;
  }
  return DefWindowProc(w,m,a,b);
@@ -1593,7 +1604,7 @@ static void paint(void){
  RoundRect(d,0,0,w,h,px(44),px(44));
  if(glass){
   // Two-tone inset rim and a subtle tinted gradient, no live desktop sampling.
-  TRIVERTEX gradient[2]={{0,0,0x4240,0x4950,0x5d80,0},{w,h,0x1510,0x1810,0x2320,0}};
+  TRIVERTEX gradient[2]={{0,0,0x3030,0x3440,0x4650,0},{w,h,0x1110,0x1310,0x2010,0}};
   GRADIENT_RECT span={0,1};
   GradientFill(d,gradient,2,&span,1,GRADIENT_FILL_RECT_V);
   SelectObject(d,GetStockObject(NULL_BRUSH));
@@ -1602,14 +1613,23 @@ static void paint(void){
   SelectObject(d,GetStockObject(DC_BRUSH));
  }
  int end=barWidth-STATUS_WIDTH;
+ BOOL mint=accent==RGB(129,246,207);
+ COLORREF edge=mint?RGB(71,120,117):RGB(109,91,151);
+ COLORREF tint=mint?RGB(38,72,74):RGB(59,48,88);
+ SetDCPenColor(d,RGB(59,65,83));SetDCBrushColor(d,RGB(24,27,40));
+ RoundRect(d,px(end+34),px(4),px(end+166),px(44),px(28),px(28));
+ SetDCPenColor(d,hover==30?accent:edge);SetDCBrushColor(d,tint);
+ Ellipse(d,px(5),px(7),px(39),px(41));
  drawText(d,icons,hover==30?accent:RGB(231,236,249),L"\uE782",2,0,44,HEIGHT);
  for(int slot=0;slot<=slots;slot++){
   int g=groupAt(slot);
-  int x=appLeft(slot),z=magnify[slot],center=x+stepSize/2;
-  if(z&&glass){
-   SetDCPenColor(d,RGB(75,82,100));SetDCBrushColor(d,RGB(46+z*6,51+z*6,66+z*6));
-   int radius=min(stepSize/2-1,17+z);
-   RoundRect(d,px(center-radius),px(3),px(center+radius),px(39),px(15),px(15));
+  int x=appLeft(slot),z=slot==slotHit(hover)?magnify[slot]:0,center=x+stepSize/2;
+  BOOL current=FALSE;
+  if(members[g])for(int k=0;k<count;k++)if(groupOf[k]==g&&tasks[k].win==active){current=TRUE;break;}
+  if(z){
+   SetDCPenColor(d,accent);SetDCBrushColor(d,mint?RGB(48,88,86):RGB(79,65,110));
+   int radius=min(stepSize/2-1,18+z);
+   RoundRect(d,px(center-radius),px(3),px(center+radius),px(39),px(18),px(18));
   }
   if(dragTarget==g&&dragGroup!=g){
    SetDCPenColor(d,accent);SetDCBrushColor(d,accent);
@@ -1626,11 +1646,9 @@ static void paint(void){
   }
   else drawText(d,icons,accent,g?L"\uECAA":L"\uE8B7",x,0,stepSize,44);
   if(members[g]){
-   BOOL current=FALSE;
-   for(int k=0;k<count;k++)if(groupOf[k]==g&&tasks[k].win==active){current=TRUE;break;}
    COLORREF col=current?accent:RGB(192,197,208);
    SetDCPenColor(d,col);SetDCBrushColor(d,col);
-   int delta=current?6:2;
+   int delta=current?8:2;
    RoundRect(d,px(center-delta),px(40),px(center+delta),px(44),px(4),px(4));
   }
   if(members[g]>1){
@@ -1909,6 +1927,7 @@ static void resetFonts(int dpi){
 
 }
 int WINAPI WinMain(HINSTANCE inst,HINSTANCE prev,LPSTR args,int show){
+ english=PRIMARYLANGID(GetUserDefaultUILanguage())!=LANG_GERMAN;
  if(!SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2))SetProcessDPIAware();
  if(!strncmp(args,"--guard ",8))return guardMain(args);
  if(!strcmp(args,"--restore")){
@@ -1921,7 +1940,7 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE prev,LPSTR args,int show){
  HANDLE lock=CreateMutex(NULL,FALSE,L"Local\\MintDock01");
  if(!lock||GetLastError()==ERROR_ALREADY_EXISTS){
   if(fromLogin)return 0;
-  MessageBox(NULL,L"Aeryn oder MintDock läuft bereits. Bitte zuerst die laufende Version per Rechtsklick beenden.",L"Aeryn 1.0",MB_OK);
+  MessageBox(NULL,UI(L"Aeryn oder MintDock läuft bereits. Bitte zuerst die laufende Version per Rechtsklick beenden.",L"Aeryn or MintDock is already running. Right-click the dock and quit the running version first."),L"Aeryn 1.1.1",MB_OK);
   return 0;
  }
  resetFonts(GetDpiForSystem());
@@ -1977,7 +1996,7 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE prev,LPSTR args,int show){
   if(state==LOGIN_OFF||state==LOGIN_OLD){
    menuOpen=1;
    WCHAR previous[MAX_PATH];
-   int choice=MessageBox(dock,oldLogin(previous)?L"Den bisherigen MintDock-Autostart durch Aeryn ersetzen? Bei Nein bleibt MintDock im Autostart.":L"Aeryn aus diesem Ordner bei jeder Windows-Anmeldung starten? Du kannst das im Rechtsklickmenü wieder abschalten.",L"Aeryn 1.0 · Autostart",MB_YESNO|MB_ICONQUESTION|MB_SETFOREGROUND);
+   int choice=MessageBox(dock,oldLogin(previous)?UI(L"Den bisherigen MintDock-Autostart durch Aeryn ersetzen? Bei Nein bleibt MintDock im Autostart.",L"Replace MintDock with Aeryn at sign-in? Choose No to keep MintDock."):UI(L"Aeryn aus diesem Ordner bei jeder Windows-Anmeldung starten? Du kannst das im Rechtsklickmenü wieder abschalten.",L"Start Aeryn from this folder whenever you sign in? You can turn this off in the right-click menu."),UI(L"Aeryn 1.1.1 · Autostart",L"Aeryn 1.1.1 · Startup"),MB_YESNO|MB_ICONQUESTION|MB_SETFOREGROUND);
    menuOpen=0;
    if(choice==IDYES)changeLogin(state,FALSE);
   }

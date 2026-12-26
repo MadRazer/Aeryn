@@ -1,32 +1,63 @@
-# Aeryn
-Ein schwebendes Dock für Windows 11 x64, geschrieben in C. Aeryn gruppiert offene Fenster, zeigt Live-Vorschauen und bringt die Windows-Schnelleinstellungen in Reichweite.
+<p align="center">
+  <img src="banner.svg" width="100%" alt="Aeryn — A floating dock for Windows 11. Illustration of the mint theme." />
+</p>
 
-**1.0 · Vorabversion** — Für Windows kompiliert und mit simulierten Logiktests geprüft. Der Praxistest auf Windows-Hardware steht aus. Die EXE ist unsigniert. Sicherheitswarnungen bitte nicht umgehen.
+<p align="center">
+  <a href="https://github.com/MadRazer/Aeryn/raw/refs/heads/main/downloads/Aeryn-1.1.1.zip"><strong>↓ Download Aeryn 1.1.1 for Windows x64</strong></a>
+  &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
+  &nbsp; · &nbsp; <a href="RELEASE.md">Release notes &amp; SHA-256</a>
+</p>
 
-## Ausprobieren
-1. [Aeryn-1.0.zip herunterladen](https://github.com/MadRazer/Aeryn/raw/refs/heads/main/downloads/Aeryn-1.0.zip) und vollständig entpacken.
-2. Zuerst **Testmodus.cmd** starten. Die Windows-Taskleiste bleibt sichtbar.
-3. Zum Wechsel per Rechtsklick Aeryn beenden und anschließend **Aeryn.exe** starten. Der normale Start blendet die Windows-Taskleiste aus. Autostart ist optional.
+<p align="center"><code>Preview</code> &nbsp; <code>Portable</code> &nbsp; <code>Native C</code> &nbsp; <code>English / German</code></p>
 
-**Strg + Alt + F10** holt die Windows-Taskleiste zurück. Reagiert das Dock nicht, Aeryn im Task-Manager beenden und bei Bedarf **restore.cmd** ausführen.
+Aeryn groups open windows by app and brings the dock to whichever monitor you’re using. Move the pointer to the screen edge, hover over an app, then pick the window you want.
 
-[Versionshinweise und SHA-256-Prüfsumme](RELEASE.md)
+<table>
+<tr>
+<td width="33%" valign="top"><strong>Window previews</strong><br><br>Switch to a window or close it right from its thumbnail.</td>
+<td width="33%" valign="top"><strong>Single-icon zoom</strong><br><br>Only the icon under your pointer grows. A longer bar marks the active app.</td>
+<td width="33%" valign="top"><strong>Mint or violet</strong><br><br>Choose an accent, adjust the dock width and place it at the top or bottom.</td>
+</tr>
+</table>
 
-## Wechsel von MintDock
-MintDock beenden und Aeryn in einen eigenen Ordner entpacken. Beim ersten Start übernimmt Aeryn vorhandene Einstellungen. Wer MintDock automatisch starten lässt, kann die Verknüpfung beim normalen Start auf Aeryn umstellen.
+## Quick start
 
-## Bedienung
-| Aktion | Ergebnis |
+1. **Extract the ZIP** to a folder you plan to keep. Quit any older version first.
+2. **Run `Preview.cmd`** to try Aeryn alongside the Windows taskbar. Right-click the dock to change the language or appearance.
+3. **Switch when ready.** Quit Aeryn from its menu, then run `Aeryn.exe` to hide the Windows taskbar for the session. Starting at sign-in is optional.
+
+> [!TIP]
+> Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F10</kbd> to bring the taskbar back. If Aeryn stops responding, end it in Task Manager and run `restore.cmd` if needed.
+
+This preview is unsigned. Keep Windows security protections enabled. The Windows build and simulated tests ran on Linux. Testing on Windows hardware is still pending.
+
+## Everyday controls
+
+| To do this | Use this gesture |
 | --- | --- |
-| Maus an den Bildschirmrand bewegen | Dock auf diesem Monitor einblenden |
-| Zeiger über eine App halten | Fenster einzeln auswählen oder schließen |
-| Mit zwei Fingern über den Apps scrollen | Weitere Apps erreichen |
-| Über dem Lautsprecher scrollen | Lautstärke ändern |
-| Mittelklick auf Lautsprecher | Stummschaltung umschalten |
-| Netzwerksymbol anklicken | Windows-Schnelleinstellungen öffnen |
-| EXE oder einfache Verknüpfung ins Dock ziehen | App anheften |
+| Browse more apps | Scroll over the icons with two fingers or the mouse wheel |
+| Pin an app | Drag a local EXE or a shortcut without arguments onto the dock |
+| Rearrange pins | Drag a pinned icon to its new position |
+| Adjust volume or toggle mute | Scroll over the speaker or middle-click it |
+| Open Quick Settings | Click the network icon |
+| Check battery life | Click the battery for an estimate when available |
 
-Das Dock wechselt zwischen Monitoren. Es zeigt Fenster, keine einzelnen Browser-Tabs. Die Netzwerk-Anzeige erkennt aktive Adapter. Sie prüft die Internetverbindung nicht.
+<details>
+<summary><strong>Preferences, updates and limits</strong></summary>
 
-## Bauen und aktualisieren
-[Die Anleitung](Liesmich.txt) enthält den Build-Befehl für Zig 0.13.0, Hinweise zu Einschränkungen und Schritte zur Wiederherstellung. Updates erfolgen manuell. Dazu Aeryn beenden und die Dateien im bisherigen Ordner ersetzen.
+Aeryn uses German on German Windows installations and English elsewhere until you choose a language. Windows dialogs follow the system language. Right-click **Windows settings** for system shortcuts.
+
+File Explorer stays pinned. You can add 24 other apps. Previews show windows, not individual tabs. The network icon reports adapter status. Internet access may still be unavailable.
+
+Quit MintDock or an older Aeryn build before updating. Keep Aeryn in a permanent folder. Aeryn uses `%LOCALAPPDATA%\Aeryn.ini` and imports MintDock08.ini if its own file is missing. Check the startup entry after moving the folder. Updates are manual.
+
+</details>
+
+<details>
+<summary><strong>Build from source with Zig 0.13.0</strong></summary>
+
+```sh
+zig cc -target x86_64-windows-gnu -Os -s -Wl,--subsystem,windows -Wall -o Aeryn.exe Aeryn.c -luser32 -lgdi32 -lshell32 -lcomdlg32 -ldwmapi -lmsimg32 -lcomctl32 -lole32 -luuid -lshlwapi -ladvapi32 -lpowrprof -liphlpapi -lwlanapi -Werror
+```
+
+</details>
