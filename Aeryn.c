@@ -798,18 +798,42 @@ static void shortcut(WORD modifier,WORD key){
  }
  if(SendInput(4,keys,sizeof(INPUT))!=4)MessageBeep(MB_ICONWARNING);
 }
+// Only the temporary tray reveal owns these deadlines.
+static ULONGLONG trayLimit,trayLeave;
+static void hideTray(void){
+ if(!showTray)return;
+ showTray=FALSE;
+ KillTimer(dock,TRAY_TIMER);KillTimer(dock,14);
+ if(replacing){
+  HWND t=primaryBar();
+  if(t)putFlags(t,savedFlags|ABS_AUTOHIDE);
+  syncBar();SetTimer(dock,BAR_SETTLE,300,NULL);
+ }
+ queueRefresh();
+}
+static void checkTray(void){
+ if(!showTray)return;
+ ULONGLONG now=GetTickCount64();
+ HWND t=primaryBar();POINT p;RECT r;
+ if(!t||now>=trayLimit){hideTray();return;}
+ if(GetCursorPos(&p)&&GetWindowRect(t,&r)&&PtInRect(&r,p))
+  trayLeave=now+900;
+ else if(now>=trayLeave)hideTray();
+}
 static void systemAction(int action){
  if(action==30)shortcut(VK_CONTROL,VK_ESCAPE);
  if(action==31)shortcut(VK_LWIN,'A');
  if(action==32){
-  if(replacing){
-   showTray=TRUE;HWND t=primaryBar();
-   if(t){ShowWindowAsync(t,SW_SHOWNOACTIVATE);putFlags(t,savedFlags&~ABS_AUTOHIDE);}
-   SetTimer(dock,TRAY_TIMER,15000,NULL);
-   SetTimer(dock,14,250,NULL);
-  }else shortcut(VK_LWIN,'B');
+  if(!replacing){shortcut(VK_LWIN,'B');return;}
+  if(showTray){hideTray();return;}
+  HWND t=primaryBar();if(!t)return;
+  ULONGLONG now=GetTickCount64();
+  trayLimit=now+15000;trayLeave=now+3000;
+  showTray=TRUE;
+  if(!SetTimer(dock,TRAY_TIMER,150,NULL)){hideTray();return;}
+  ShowWindowAsync(t,SW_SHOWNOACTIVATE);putFlags(t,savedFlags&~ABS_AUTOHIDE);
+  SetTimer(dock,14,250,NULL);
  }
-
  if(action==34)shortcut(VK_LWIN,'S');
 }
 static void CALLBACK changed(HWINEVENTHOOK hook,DWORD event,HWND win,LONG obj,LONG child,DWORD thread,DWORD time){
@@ -871,7 +895,7 @@ static void report(void){
  double percent=(end-sampleCPU)/(100.0*ms*sys.dwNumberOfProcessors);
  swprintf(text,400,UI(L"Aeryn  ·  %.1f Sekunden\n\nCPU im Mittel      %.3f %%\nRAM am Ende     %.1f MiB\n\nZeichenvorgänge    %u\nLageprüfungen        %u\n\nCPU bezogen auf alle logischen Prozessoren.\nRAM = Arbeitssatz inkl. geteilter Seiten.\nSehr kurze CPU-Zeiten können als 0 erscheinen.",L"Aeryn  ·  %.1f seconds\n\nAverage CPU      %.3f %%\nFinal RAM           %.1f MiB\n\nRepaints              %u\nPosition checks    %u\n\nCPU is averaged across all logical processors.\nRAM includes shared working set pages.\nBrief CPU activity may round to zero."),
   ms/1000.0,percent,mem.WorkingSetSize/1048576.0,paints-samplePaints,checks-sampleChecks);
- menuOpen=1;MessageBox(dock,text,UI(L"Aeryn 1.1.1  ·  Verbrauch",L"Aeryn 1.1.1  ·  Resource usage"),MB_OK|MB_TOPMOST);menuOpen=0;
+ menuOpen=1;MessageBox(dock,text,UI(L"Aeryn 1.1.2  ·  Verbrauch",L"Aeryn 1.1.2  ·  Resource usage"),MB_OK|MB_TOPMOST);menuOpen=0;
  queueRefresh();
 }
 
@@ -1141,6 +1165,7 @@ static void pauseDock(BOOL pause){
  dirty=TRUE;
  asleep=pause;if(asleep)KillTimer(dock,STATUS_TIMER);
  if(pause){
+  hideTray();
   for(int id=ANIMATE;id<=ZOOM_TIMER;id++)KillTimer(dock,id);
   closePowerCard();placeEdge(FALSE);edgeHold=FALSE;KillTimer(dock,EDGE_TIMER);closePreview();
   sampleTime=0;watch(NULL);clearMotion();tracking=FALSE;
@@ -1215,9 +1240,15 @@ static void tick(void){
   if(!compact)scheduleClock();
   InvalidateRect(dock,NULL,FALSE);
  }
+ // A missed button-up or capture change must not pin the dock open.
+ if(dragGroup>0&&(GetCapture()!=dock||!(GetAsyncKeyState(GetSystemMetrics(SM_SWAPBUTTON)?VK_RBUTTON:VK_LBUTTON)&0x8000))){
+  dragGroup=dragTarget=-1;
+  if(GetCapture()==dock)ReleaseCapture();
+ }
+ if(edgeHold&&!atMonitorEdge(p)){edgeHold=FALSE;KillTimer(dock,EDGE_TIMER);grace(900);}
  BOOL covered=valid && IntersectRect(&over,&f,&box);
  BOOL atEdge=dragGroup>0||edgeHold||(!compact && PtInRect(&box,p))||previewGroup>=0||(powerCard&&IsWindowVisible(powerCard));
- BOOL show= GetTickCount64()<startUntil || atEdge || mode==1 || (mode==0 && !covered);
+ BOOL show= GetTickCount64()<startUntil || atEdge || showTray || mode==1 || (mode==0 && !covered);
  if(!animOK&&fadeDir)stopFade();
  if(animOK&&!compact){
   if(!show&&fadeDir>=0){
@@ -1753,7 +1784,11 @@ static LRESULT CALLBACK proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
   if(wp==PREVIEW_WAIT){KillTimer(hwnd,PREVIEW_WAIT);showPreview(groupHit(hover));return 0;}
   if(wp==PREVIEW_LIFE){watchPreview();return 0;}
   if(wp==BAR_CHECK){
-   if(!asleep&&replacing&&!showTray)syncBar();
+   if(!asleep&&replacing){
+    if(showTray)checkTray();
+    else if(!compact&&!full&&mode!=1&&!busy&&!menuOpen)tick();
+    else syncBar();
+   }
    return 0;
   }
   if(wp==EDGE_TIMER){
@@ -1764,11 +1799,7 @@ static LRESULT CALLBACK proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
    return 0;
   }
   if(wp==14){KillTimer(hwnd,14);if(showTray&&!asleep)shortcut(VK_LWIN,'B');return 0;}
-  if(wp==TRAY_TIMER){
-   KillTimer(hwnd,TRAY_TIMER);showTray=FALSE;
-   if(replacing){HWND t=primaryBar();if(t)putFlags(t,savedFlags|ABS_AUTOHIDE);syncBar();}
-   queueRefresh();return 0;
-  }
+  if(wp==TRAY_TIMER){checkTray();return 0;}
   if(wp==BAR_SETTLE){KillTimer(hwnd,BAR_SETTLE);syncBar();}
   if(asleep)return 0;
   if(wp==ZOOM_TIMER){advanceZoom();return 0;}
@@ -1805,7 +1836,7 @@ static LRESULT CALLBACK proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
   if(dock&&!asleep&&!full&&!compact){scheduleClock();InvalidateRect(hwnd,NULL,FALSE);}
   queueRefresh();break;
  case WM_CAPTURECHANGED:
-  dragGroup=dragTarget=-1;InvalidateRect(hwnd,NULL,FALSE);return 0;
+  dragGroup=dragTarget=-1;queueRefresh();InvalidateRect(hwnd,NULL,FALSE);return 0;
  case WM_MOUSEWHEEL:case WM_MOUSEHWHEEL:{
   POINT mouse={(short)LOWORD(lp),(short)HIWORD(lp)};
   if(!compact&&hit(mouse)==3){
@@ -1874,6 +1905,7 @@ static LRESULT CALLBACK proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
    int from=dragGroup,to=dragTarget;
    dragGroup=dragTarget=-1;
    if(GetCapture()==hwnd)ReleaseCapture();
+   queueRefresh();
    if(to>0){
     movePin(from-1,to-1);save();dirty=TRUE;tick();return 0;
    }
@@ -1940,7 +1972,7 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE prev,LPSTR args,int show){
  HANDLE lock=CreateMutex(NULL,FALSE,L"Local\\MintDock01");
  if(!lock||GetLastError()==ERROR_ALREADY_EXISTS){
   if(fromLogin)return 0;
-  MessageBox(NULL,UI(L"Aeryn oder MintDock läuft bereits. Bitte zuerst die laufende Version per Rechtsklick beenden.",L"Aeryn or MintDock is already running. Right-click the dock and quit the running version first."),L"Aeryn 1.1.1",MB_OK);
+  MessageBox(NULL,UI(L"Aeryn oder MintDock läuft bereits. Bitte zuerst die laufende Version per Rechtsklick beenden.",L"Aeryn or MintDock is already running. Right-click the dock and quit the running version first."),L"Aeryn 1.1.2",MB_OK);
   return 0;
  }
  resetFonts(GetDpiForSystem());
@@ -1996,7 +2028,7 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE prev,LPSTR args,int show){
   if(state==LOGIN_OFF||state==LOGIN_OLD){
    menuOpen=1;
    WCHAR previous[MAX_PATH];
-   int choice=MessageBox(dock,oldLogin(previous)?UI(L"Den bisherigen MintDock-Autostart durch Aeryn ersetzen? Bei Nein bleibt MintDock im Autostart.",L"Replace MintDock with Aeryn at sign-in? Choose No to keep MintDock."):UI(L"Aeryn aus diesem Ordner bei jeder Windows-Anmeldung starten? Du kannst das im Rechtsklickmenü wieder abschalten.",L"Start Aeryn from this folder whenever you sign in? You can turn this off in the right-click menu."),UI(L"Aeryn 1.1.1 · Autostart",L"Aeryn 1.1.1 · Startup"),MB_YESNO|MB_ICONQUESTION|MB_SETFOREGROUND);
+   int choice=MessageBox(dock,oldLogin(previous)?UI(L"Den bisherigen MintDock-Autostart durch Aeryn ersetzen? Bei Nein bleibt MintDock im Autostart.",L"Replace MintDock with Aeryn at sign-in? Choose No to keep MintDock."):UI(L"Aeryn aus diesem Ordner bei jeder Windows-Anmeldung starten? Du kannst das im Rechtsklickmenü wieder abschalten.",L"Start Aeryn from this folder whenever you sign in? You can turn this off in the right-click menu."),UI(L"Aeryn 1.1.2 · Autostart",L"Aeryn 1.1.2 · Startup"),MB_YESNO|MB_ICONQUESTION|MB_SETFOREGROUND);
    menuOpen=0;
    if(choice==IDYES)changeLogin(state,FALSE);
   }

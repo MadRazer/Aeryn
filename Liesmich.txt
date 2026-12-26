@@ -1,4 +1,10 @@
-Aeryn 1.0  |  Windows 11 x64  |  Testversion mit Quellcode
+Aeryn 1.1.2  |  Windows 11 x64  |  Testversion mit Quellcode
+
+Sprache und Design
+Rechtsklick > Sprache / Language > Deutsch oder English. Die Auswahl bleibt gespeichert.
+Auf deutschsprachigen Windows-Systemen startet Aeryn auf Deutsch, sonst auf Englisch.
+Nur das Symbol unter dem Mauszeiger zoomt. Ein längerer Balken markiert die aktive App.
+Windows-Verknüpfungen wie die Sound-Einstellungen stehen unter Windows-Einstellungen.
 
 Start
 Ältere Version per Rechtsklick beenden. ZIP beim Update in denselben Ordner entpacken und Dateien ersetzen.
@@ -12,7 +18,7 @@ angelegte Verknüpfung. Manuell erstellte Einträge bitte gesondert prüfen.
 Die Einstellungen von 0.7 bleiben separat erhalten.
 
 Autostart
-Beim ersten normalen Start von 1.0 wird der Autostart angeboten, wenn er fehlt
+Beim ersten normalen Start von 1.1 wird der Autostart angeboten, wenn er fehlt
 oder noch auf einen anderen Ordner zeigt. Ja aktiviert ihn für dein Konto.
 Den entpackten Ordner an einen dauerhaften Ort legen, zum Beispiel unter
 %USERPROFILE%\Aeryn. Aeryn.exe einmal starten und im Rechtsklickmenü
@@ -100,7 +106,9 @@ Rechte Seite
 • Drei Punkte öffnen die Fensterliste.
 • Akku und Prozentwert öffnen das Pop-up mit der Restlaufzeit.
 • Uhr oder Datum öffnet über Win+N den Windows-Kalender mit Benachrichtigungen.
-• Pfeil öffnet den Windows-Infobereich vorübergehend für 15 Sekunden.
+• Pfeil zeigt die Windows-Taskleiste vorübergehend. Erneuter Klick blendet sie aus.
+  Nach Verlassen der Taskleiste verschwindet sie nach rund einer Sekunde.
+  Ohne Mausbewegung zur Taskleiste schließt sie nach drei Sekunden, spätestens nach 15 Sekunden.
 • WLAN-Symbol links vom Lautsprecher öffnet die Windows-Schnelleinstellungen (Win + A).
   Rechtsklick öffnet Netzwerk und Internet. Ein aktiver Ethernetadapter hat
   Vorrang. Bei WLAN wird der Signalpegel angezeigt, wenn der Treiber ihn

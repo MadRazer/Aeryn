@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MadRazer/Aeryn/raw/refs/heads/main/downloads/Aeryn-1.1.1.zip"><strong>↓ Download Aeryn 1.1.1 for Windows x64</strong></a>
+  <a href="https://github.com/MadRazer/Aeryn/raw/refs/heads/main/downloads/Aeryn-1.1.2.zip"><strong>↓ Download Aeryn 1.1.2 for Windows x64</strong></a>
   &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp; <a href="RELEASE.md">Release notes &amp; SHA-256</a>
 </p>
@@ -39,6 +39,7 @@ This preview is unsigned. Keep Windows security protections enabled. The Windows
 | Pin an app | Drag a local EXE or a shortcut without arguments onto the dock |
 | Rearrange pins | Drag a pinned icon to its new position |
 | Adjust volume or toggle mute | Scroll over the speaker or middle-click it |
+| Show or hide the Windows taskbar in replacement mode | Click the up arrow in the dock |
 | Open Quick Settings | Click the network icon |
 | Check battery life | Click the battery for an estimate when available |
 
