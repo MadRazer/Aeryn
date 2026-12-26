@@ -1,0 +1,151 @@
+Aeryn 1.0  |  Windows 11 x64  |  Testversion mit Quellcode
+
+Start
+Ältere Version per Rechtsklick beenden. ZIP beim Update in denselben Ordner entpacken und Dateien ersetzen.
+Aeryn.exe starten. Keine Installation, optionaler Autostart, keine Adminrechte.
+Die Datei ist unsigniert. Sicherheitsblockaden bitte nicht umgehen.
+Aeryn kopiert beim ersten Start die bisherigen Einstellungen aus
+%LOCALAPPDATA%\MintDock08.ini nach %LOCALAPPDATA%\Aeryn.ini.
+Die alte Datei bleibt erhalten. Eine vorhandene Aeryn.ini hat Vorrang.
+Bei Zustimmung zur Autostart-Umstellung ersetzt Aeryn die von MintDock
+angelegte Verknüpfung. Manuell erstellte Einträge bitte gesondert prüfen.
+Die Einstellungen von 0.7 bleiben separat erhalten.
+
+Autostart
+Beim ersten normalen Start von 1.0 wird der Autostart angeboten, wenn er fehlt
+oder noch auf einen anderen Ordner zeigt. Ja aktiviert ihn für dein Konto.
+Den entpackten Ordner an einen dauerhaften Ort legen, zum Beispiel unter
+%USERPROFILE%\Aeryn. Aeryn.exe einmal starten und im Rechtsklickmenü
+„Mit Windows starten“ auswählen. Erneutes Anklicken deaktiviert den Autostart.
+Der Haken zeigt die von Aeryn erstellte Verknüpfung im persönlichen
+Autostartordner. Die Option ist ab Werk aus. Eine separate Sperre durch
+Windows oder den Task-Manager hat Vorrang.
+Die App startet bei der Anmeldung und wartet bis zu 30 Sekunden auf die
+Windows-Shell, bevor sie den Taskleistenersatz einschaltet.
+Nach einem Ordnerwechsel im Menü „Autostart auf diese Version umstellen“ wählen.
+Bereits manuell angelegte Verknüpfungen werden nicht entfernt oder überschrieben.
+Vor dem endgültigen Löschen des Ordners den Haken entfernen. Alternativ
+Win + R drücken, shell:startup öffnen und die eigene Aeryn.lnk entfernen.
+
+Apps durchscrollen
+Sobald mehr Apps geöffnet oder angeheftet sind als auf das Dock passen,
+erscheinen zwei Pfeile und ein kurzer Positionsbalken. Der Explorer und
+die Statusanzeigen bleiben fest. Die vorderen angehefteten Apps bleiben
+stehen, soweit noch mindestens drei Plätze zum Scrollen frei sind.
+• Mauszeiger über das Dock legen und mit zwei Fingern vertikal oder
+  horizontal scrollen. Das funktioniert, wenn Windows die Geste als
+  Scrollereignis ans Dock sendet. Alternativ Mausrad oder Pfeile verwenden.
+• Über der Fenstervorschau blättert das Mausrad durch diese Vorschau.
+• Die drei Punkte öffnen weiterhin die Liste der einzelnen Fenster.
+• Je nach Bildschirmbreite sind bis zu zwölf App-Symbole plus Explorer
+  sichtbar. Fenster derselben Anwendung bleiben im Regelfall gruppiert.
+• Die Grenze von 512 gilt für erkannte Fenster, einschließlich minimierter.
+  Die Windows-Obergrenze ist davon unabhängig.
+
+Dock-Breite
+Rechtsklick > Dock-Breite > Kompakt, Lang (Standard) oder Extra lang.
+Die Höhe beträgt 48 logische Pixel. Die Symbole sind 26 Pixel groß und
+wachsen beim Überfahren. Bei wenig Platz verkleinern sich die Abstände.
+
+Akku
+Ein Klick auf den Akku öffnet die Karte. Esc oder ein Klick daneben schließt sie.
+Die Anzeige aktualisiert sich bei geöffnetem Fenster alle 15 Sekunden.
+Zuerst verwendet Aeryn die von Windows gemeldete Restlaufzeit. Fehlt sie,
+kann das Programm die Restkapazität durch den aktuellen Verbrauch teilen.
+Dann steht unter der Zeit „Schätzung bei aktuellem Verbrauch“.
+Je nach Bildhelligkeit und laufenden Apps schwankt dieser Wert.
+Ohne verlässliche Daten wird keine Zeit geschätzt. Bei Netzbetrieb wird der
+Ladestatus angezeigt. Die Schaltfläche unten öffnet die Energieeinstellungen.
+
+Apps anheften
+Der bisherige GPT-Webpin wird automatisch auf ChatGPT Desktop umgestellt.
+Aeryn installiert ChatGPT nicht. Wenn die App fehlt, gibt es einen Hinweis.
+Ist sie installiert, aber unerkannt, öffne sie einmal über das Windows-Startmenü.
+Zum erneuten Anheften im Dock per Rechtsklick „Apps anheften und lösen“
+und dann „ChatGPT-Desktop-App anheften“ wählen. Der Browser bleibt separat.
+Beim ersten Start sucht Aeryn Standardbrowser, ChatGPT, Word und Excel.
+Die Erkennung hängt von der Windows-Registrierung und der Installationsart ab.
+Es werden keine Apps installiert. Die Windows-Pins werden nicht importiert.
+Explorer bleibt fest. Bis zu 24 weitere Programme lassen sich anheften.
+• Eine lokale EXE oder eine einfache LNK-Verknüpfung ohne Startparameter
+  aus dem Explorer auf das sichtbare Dock ziehen. Das Anheften startet sie
+  nicht. Für Store-Apps oder Verknüpfungen mit Parametern die App öffnen.
+• App starten, ihr Symbol rechts anklicken und „Im Dock behalten“ wählen.
+• Alternativ Rechtsklick > Apps anheften und lösen > Programmdatei auswählen.
+• Angeheftete Symbole mit gedrückter linker Maustaste untereinander verschieben.
+• Rechtsklick auf eine angeheftete App > Vom Dock lösen.
+• „Standard-Apps ergänzen“ versucht die automatische Erkennung erneut.
+• Rechtsklick auf eine App öffnet das Aeryn-Menü mit Fensteraktionen.
+  Mehrere Fenster werden erst nach einer Bestätigung zum Schließen aufgefordert.
+  Die zuletzt verwendeten Dateien aus Windows-Sprunglisten fehlen.
+• Mittelklick oder Umschalt + Klick fordert einen weiteren Start an. Manche Apps öffnen nur ein Fenster.
+
+Fenster und Vorschau
+Ein Punkt markiert laufende Apps, ein farbiger Strich das aktive Programm.
+Bei mehreren Fenstern erscheint ein Zähler. Maus kurz über das Symbol halten
+oder auf eine Gruppe klicken, dann ein Vorschaubild zum Wechseln auswählen.
+Das × oben rechts schließt das jeweilige Fenster. Bei Browsern betrifft das
+alle Tabs dieses Fensters. Speicherrückfragen beantwortest du in der App.
+Solange der Zeiger über der Vorschau bleibt, kannst du weitere Fenster mit ×
+schließen. Nach dem letzten Fenster verschwindet die Vorschau automatisch.
+Bei vielen Fenstern unten links/rechts blättern. Die Bilder stammen aus dem
+Windows Desktop Window Manager. Minimierte oder geschützte Fenster können
+leer bleiben. Rechtsklick > Fenster als Liste ist der Ausweichweg.
+Einzelklick auf das aktive Einzelfenster minimiert es.
+Die drei Punkte öffnen die Fensterliste. Sie umfasst bis zu 512 Fenster.
+Einzelne Browser-Tabs sind keine separaten Fenster. Einige Store-Apps und
+Launcher können abweichende Start- und Fensterkennungen verwenden.
+
+Rechte Seite
+• Drei Punkte öffnen die Fensterliste.
+• Akku und Prozentwert öffnen das Pop-up mit der Restlaufzeit.
+• Uhr oder Datum öffnet über Win+N den Windows-Kalender mit Benachrichtigungen.
+• Pfeil öffnet den Windows-Infobereich vorübergehend für 15 Sekunden.
+• WLAN-Symbol links vom Lautsprecher öffnet die Windows-Schnelleinstellungen (Win + A).
+  Rechtsklick öffnet Netzwerk und Internet. Ein aktiver Ethernetadapter hat
+  Vorrang. Bei WLAN wird der Signalpegel angezeigt, wenn der Treiber ihn
+  liefert. Sonst erscheint das normale WLAN-Symbol. Ein durchgestrichener
+  Globus bedeutet, dass kein aktiver physischer LAN- oder WLAN-Adapter
+  erkannt wurde. Es findet kein Internettest statt.
+• Lautsprecher ganz rechts öffnet den Windows-Lautstärkemixer.
+  Vertikales Scrollen über dem Symbol regelt das Standardgerät in Schritten
+  von zwei Prozentpunkten. Mittelklick schaltet den Ton aus oder wieder ein.
+• Rechtsklick > WLAN und Schnelleinstellungen für WLAN und Bluetooth.
+Der separate Medienplayer und das eigene Kalenderfenster wurden entfernt.
+
+Bildschirme und Energie
+Im Ersatzmodus gibt es ein gemeinsames Dock. Zum Wechsel den Zeiger auf
+einem anderen Bildschirm ganz an den unteren Rand bewegen (bei Position
+oben an den oberen Rand). Nicht in einem aktiven Vollbild testen.
+Die App-Liste umfasst die Fenster aller Bildschirme. Windows entscheidet
+über die Position der eigenen Systemmenüs. Die Windows-Taskleisten werden
+im Ersatzmodus auch auf weiteren Bildschirmen vorübergehend ausgeblendet.
+Bei Problemen Strg + Alt + F10 drücken oder Aeryn beenden.
+Die Glasoptik nutzt Transparenz und Farbverlauf ohne Live-Weichzeichnung.
+Im Akkubetrieb und im Energiesparmodus entfallen Zoom und Überblendung.
+Im sichtbaren Dock aktualisiert sich die Lautstärke etwa alle 1,8 Sekunden,
+im Akkubetrieb alle 5 Sekunden. Der Netzwerkstatus wird seltener abgefragt.
+Die Statusabfragen pausieren bei eingeklapptem Dock oder ausgeschaltetem Display.
+
+Taskleiste und Rückweg
+Aeryn aktiviert den Ersatzmodus beim Start.
+Die Windows-Shell läuft weiter. Die Taskleiste wird temporär ausgeblendet.
+Am unteren Rand öffnet sich das Dock über die ganze Breite. Der fast unsichtbare
+vier logische Pixel hohe Streifen kann dort Mausereignisse abfangen. Im Vollbild
+ist er deaktiviert. Rechtsklick öffnet Einstellungen, Messung und Beenden.
+Strg + Alt + F10 beendet den Ersatzmodus für diese Sitzung.
+Beim Beenden stellt die App den vorherigen Windows-Auto-Hide-Zustand wieder her.
+Ein zweiter Prozess soll die Taskleiste nach einem Absturz zurückholen.
+Wenn beide Prozesse ausfallen, restore.cmd im entpackten Ordner ausführen.
+Notfalls im Task-Manager (Strg + Umschalt + Esc) Windows-Explorer neu starten.
+Testmodus.cmd startet Aeryn ohne Taskleistenersatz und ohne Autostartfrage.
+Dafür zuvor alle laufenden Aeryn-Versionen beenden.
+
+Prüfung
+Unter Linux für Windows kompiliert. Logiktests für Klickflächen,
+Monitorränder, Vorschau, Pegelgrenzen und Überblendungen. Rückholprozess mit simulierten Windows-
+Aufrufen geprüft. Kein Live-Test unter Windows. Die Verbrauchsmessung im
+Menü umfasst den Hauptprozess, nicht den Rückholprozess oder den Windows-DWM.
+
+Build mit Zig 0.13.0
+zig cc -target x86_64-windows-gnu -Os -s -Wl,--subsystem,windows -Wall -o Aeryn.exe Aeryn.c -luser32 -lgdi32 -lshell32 -lcomdlg32 -ldwmapi -lmsimg32 -lcomctl32 -lole32 -luuid -lshlwapi -ladvapi32 -lpowrprof -liphlpapi -lwlanapi -Werror
